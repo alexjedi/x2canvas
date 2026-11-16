@@ -215,6 +215,26 @@ export function moveNode(id: string, parentId: string, index = -1) {
   end();
 }
 
+export function applyRemote(incoming: SceneNode[], removed: string[]) {
+  const ids: string[] = [];
+  structure.version++;
+  for (const next of incoming) {
+    const node = nodes.get(next.id);
+    if (node) {
+      const version = Math.max(node.version, next.version) + 1;
+      Object.assign(node, next);
+      node.version = version;
+    } else {
+      nodes.set(next.id, next);
+    }
+    ids.push(next.id);
+  }
+  for (const id of removed) if (nodes.delete(id)) ids.push(id);
+  if (ids.length === 0) return;
+  invalidate();
+  emit(ids);
+}
+
 export function loadNodes(list: SceneNode[]) {
   nodes.clear();
   structure.version++;

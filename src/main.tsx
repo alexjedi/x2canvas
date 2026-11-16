@@ -17,4 +17,6 @@ startPersistence().then(() => {
       <App />
     </StrictMode>,
   );
+  const gateway: string | undefined = import.meta.env.VITE_X2_GATEWAY;
+  if (gateway) void import("./sync/start").then((sync) => sync.startSync(gateway));
 });
