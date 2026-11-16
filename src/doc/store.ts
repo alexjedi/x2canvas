@@ -40,6 +40,8 @@ export function onCommit(fn: (ids: Iterable<string>) => void) {
   };
 }
 
+export const openIds = (): Iterable<string> | null => open?.keys() ?? null;
+
 export function edit(id: string): SceneNode | undefined {
   const node = nodes.get(id);
   if (open && !open.has(id)) open.set(id, node ? snapshot(node) : null);

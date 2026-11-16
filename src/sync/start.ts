@@ -1,10 +1,11 @@
 import { Client, MessagesOf, TAIL, type ClientEvent } from "x2sdk/lib_x2cli/client";
 import { openWriter, ReopenedError, type Writer } from "x2sdk/lib_x2cli/writer";
-import { createId } from "../doc/create";
 import { roomId } from "../doc/room";
-import { applyRemote, nodes, onCommit } from "../doc/store";
+import { nodes, onCommit } from "../doc/store";
 import { ROOT } from "../doc/types";
+import { applyChange, isApplying, session } from "./apply";
 import { createPath, DisconnectedError } from "./path";
+import { startPresence } from "./presence";
 import { decodeChange, encodeChanges, type Change } from "./records";
 
 type Status = "connecting" | "loading" | "live" | "offline" | "failed";
@@ -12,7 +13,6 @@ type Status = "connecting" | "loading" | "live" | "offline" | "failed";
 const STREAM_ROOT = "/public/canvas";
 const FLUSH_DELAY = 400;
 
-const session = createId();
 const dirty = new Set<string>();
 const pending = new Map<string, number>();
 
@@ -21,7 +21,6 @@ let writer: Writer | null = null;
 let reading = -1n;
 let history = 0n;
 let joining = false;
-let applying = false;
 let timer = 0;
 let status: Status = "connecting";
 
@@ -71,13 +70,7 @@ function release(id: string) {
 function apply(change: Change) {
   const set = change.set.filter((node) => !pending.has(node.id) && !dirty.has(node.id));
   const del = change.del.filter((id) => !pending.has(id) && !dirty.has(id));
-  if (set.length === 0 && del.length === 0) return;
-  applying = true;
-  try {
-    applyRemote(set, del);
-  } finally {
-    applying = false;
-  }
+  applyChange(set, del);
 }
 
 function pruneUnreachable() {
@@ -92,13 +85,7 @@ function pruneUnreachable() {
   }
   const orphans: string[] = [];
   for (const id of nodes.keys()) if (!reachable.has(id)) orphans.push(id);
-  if (orphans.length === 0) return;
-  applying = true;
-  try {
-    applyRemote([], orphans);
-  } finally {
-    applying = false;
-  }
+  applyChange([], orphans);
 }
 
 function goLive() {
@@ -160,8 +147,9 @@ export function startSync(configured: string) {
   client = active;
   console.info(`[sync] connecting: ${path}`);
   active.on((event) => onEvent(active, path, event));
+  startPresence(active, `${STREAM_ROOT}/${roomId}/cursors`);
   onCommit((ids) => {
-    if (applying) return;
+    if (isApplying()) return;
     for (const id of ids) dirty.add(id);
     if (!timer) timer = window.setTimeout(flush, FLUSH_DELAY);
   });

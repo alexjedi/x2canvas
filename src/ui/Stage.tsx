@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { roomId } from "../doc/room";
 import { nodes } from "../doc/store";
 import { fitIfNeeded } from "../editor/actions";
 import { editor } from "../editor/state";
@@ -10,6 +11,8 @@ import { EditorMenu } from "./EditorMenu";
 import { FrameNameEditor } from "./FrameNameEditor";
 import { TextEditor } from "./TextEditor";
 import { useFrame } from "./hooks";
+
+const Cursors = import.meta.env.VITE_X2_GATEWAY ? lazy(() => import("./Cursors")) : null;
 
 export function Stage() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -41,6 +44,11 @@ export function Stage() {
   return (
     <EditorMenu className="relative min-h-0 flex-1 overflow-hidden rounded-2xl">
       <canvas ref={ref} style={{ background: background || undefined }} className="absolute inset-0 size-full touch-none outline-none" />
+      {Cursors && roomId && (
+        <Suspense>
+          <Cursors />
+        </Suspense>
+      )}
       <TextEditor />
       <FrameNameEditor />
       {unsupported && <p className="absolute inset-0 flex items-center justify-center text-tx-3">This browser does not support WebGL2.</p>}
