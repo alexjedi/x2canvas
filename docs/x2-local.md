@@ -29,9 +29,15 @@ Note the server's IP address.
 ```sh
 ssh root@<ip>
 apt-get update && apt-get install -y podman
-podman run -d --name x2 --network host --shm-size=4g ghcr.io/algox2/x2sdk:latest sleep infinity
+tsc=$(cat /sys/devices/system/cpu/cpu0/tsc_freq_khz 2>/dev/null ||
+  journalctl -k -b 0 --no-pager | grep -oP 'tsc: (Refined TSC clocksource calibration|Detected) \K[0-9.]+(?= MHz)' |
+  tail -1 | awk '{printf "%d", $1*1000}')
+echo "tsc=$tsc"
+podman run -d --name x2 --network host --shm-size=4g -e X2TSCFREQKHZ=$tsc ghcr.io/algox2/x2sdk:latest sleep infinity
 podman exec -it -w /x2sdk x2 bash
 ```
+
+The `tsc=` lines read the CPU's cycle-counter rate, which X2 needs on an x86 VM. `echo` should print a number; if it prints nothing, `x2sup` will stop with `algo_lib.no_tsc_freq`. On an Arm64 server the value is empty and ignored.
 
 Inside the container:
 
