@@ -4,16 +4,20 @@ import { roomId } from "../doc/room";
 import { nodes, onCommit } from "../doc/store";
 import { ROOT } from "../doc/types";
 import { applyChange, isApplying, session } from "./apply";
+import { identity } from "./identity";
+import { log, stats, touchLog } from "./log";
 import { createPath, DisconnectedError } from "./path";
 import { startPresence } from "./presence";
-import { decodeChange, encodeChanges, type Change } from "./records";
+import { decodeChange, encodeChanges, encodeMark, type Change } from "./records";
 
 type Status = "connecting" | "loading" | "live" | "offline" | "failed";
 
 const STREAM_ROOT = "/public/canvas";
 const FLUSH_DELAY = 400;
 
+const author = { client: session, name: identity.name };
 const dirty = new Set<string>();
+const sentAt: number[] = [];
 const pending = new Map<string, number>();
 
 let client: Client | null = null;
@@ -42,20 +46,43 @@ function gatewayUrl(configured: string): string {
 }
 
 function publish(records: Uint8Array[]) {
+  const now = performance.now();
+  for (let index = 0; index < records.length; index++) sentAt.push(now);
   writer?.publish(records).catch((error) => (error instanceof ReopenedError ? publish(records) : fail(error)));
 }
 
 function flush() {
   window.clearTimeout(timer);
   timer = 0;
-  if (status !== "live" || dirty.size === 0) return;
-  const records = encodeChanges(session, dirty);
+  if (status !== "live" || stats.paused || dirty.size === 0) return;
+  const records = encodeChanges(author, dirty);
   for (const id of dirty) pending.set(id, (pending.get(id) ?? 0) + 1);
   dirty.clear();
   publish(records);
 }
 
+export function setPaused(paused: boolean) {
+  if (stats.paused === paused) return;
+  if (paused) flush();
+  else dirty.clear();
+  stats.paused = paused;
+}
+
+export function publishState(ids: readonly string[], removed: readonly string[]) {
+  if (status !== "live") return;
+  const records = encodeChanges(author, ids, removed);
+  for (const id of ids) pending.set(id, (pending.get(id) ?? 0) + 1);
+  for (const id of removed) pending.set(id, (pending.get(id) ?? 0) + 1);
+  publish(records);
+}
+
+export function publishMark(mark: string) {
+  if (status === "live") publish([encodeMark(author, mark)]);
+}
+
 function settle(change: Change) {
+  const sent = sentAt.shift();
+  if (sent !== undefined) stats.latency = Math.round(performance.now() - sent);
   for (const node of change.set) release(node.id);
   for (const id of change.del) release(id);
 }
@@ -68,6 +95,7 @@ function release(id: string) {
 }
 
 function apply(change: Change) {
+  if (stats.paused) return;
   const set = change.set.filter((node) => !pending.has(node.id) && !dirty.has(node.id));
   const del = change.del.filter((id) => !pending.has(id) && !dirty.has(id));
   applyChange(set, del);
@@ -119,12 +147,15 @@ function onEvent(active: Client, path: string, event: ClientEvent) {
       last = message.pos;
       const change = decodeChange(message.payload);
       if (!change) continue;
+      log.push({ time: Number(message.carrier.seq_time_ns / 1_000_000n), client: change.client, name: change.name, mark: change.mark, payload: message.payload.slice() });
       if (change.client === session) settle(change);
       else apply(change);
     }
+    touchLog();
     if (status === "loading" && last + 1n >= history) goLive();
   } else if (event.kind === "opened" && event.reopen && event.sid === writer?.sid) {
     pending.clear();
+    sentAt.length = 0;
     if (status === "offline") setStatus("live");
     flush();
   } else if (event.kind === "disconnected" && status === "live") {
@@ -149,7 +180,7 @@ export function startSync(configured: string) {
   active.on((event) => onEvent(active, path, event));
   startPresence(active, `${STREAM_ROOT}/${roomId}/cursors`);
   onCommit((ids) => {
-    if (isApplying()) return;
+    if (isApplying() || stats.paused) return;
     for (const id of ids) dirty.add(id);
     if (!timer) timer = window.setTimeout(flush, FLUSH_DELAY);
   });

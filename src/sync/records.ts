@@ -8,15 +8,26 @@ const RECORD_BUDGET = 48_000;
 
 export interface Change {
   client: string;
+  name: string;
+  mark: string;
   set: SceneNode[];
   del: string[];
 }
 
-const frame = (client: string, set: string[], del: string[]) => RawRecord(`{"v":${FORMAT},"c":${JSON.stringify(client)},"set":[${set.join(",")}],"del":${JSON.stringify(del)}}`);
+const frame = (author: Author, set: string[], del: string[]) =>
+  RawRecord(`{"v":${FORMAT},"c":${JSON.stringify(author.client)},"n":${JSON.stringify(author.name)},"set":[${set.join(",")}],"del":${JSON.stringify(del)}}`);
 
-export function encodeChanges(client: string, ids: Iterable<string>): Uint8Array[] {
+export interface Author {
+  client: string;
+  name: string;
+}
+
+export const encodeMark = (author: Author, mark: string) =>
+  RawRecord(JSON.stringify({ v: FORMAT, c: author.client, n: author.name, mark, set: [], del: [] }));
+
+export function encodeChanges(author: Author, ids: Iterable<string>, removed: readonly string[] = []): Uint8Array[] {
   const records: Uint8Array[] = [];
-  const del: string[] = [];
+  const del: string[] = [...removed];
   let set: string[] = [];
   let size = 0;
   for (const id of ids) {
@@ -27,14 +38,14 @@ export function encodeChanges(client: string, ids: Iterable<string>): Uint8Array
     }
     const text = JSON.stringify(node);
     if (size > 0 && size + text.length > RECORD_BUDGET) {
-      records.push(frame(client, set, []));
+      records.push(frame(author, set, []));
       set = [];
       size = 0;
     }
     set.push(text);
     size += text.length;
   }
-  if (set.length > 0 || del.length > 0) records.push(frame(client, set, del));
+  if (set.length > 0 || del.length > 0) records.push(frame(author, set, del));
   return records;
 }
 
@@ -49,6 +60,8 @@ export function decodeChange(payload: Uint8Array): Change | null {
     if (record.v !== FORMAT || typeof record.c !== "string" || !Array.isArray(record.set) || !Array.isArray(record.del)) return null;
     return {
       client: record.c,
+      name: typeof record.n === "string" ? record.n : "",
+      mark: typeof record.mark === "string" ? record.mark : "",
       set: record.set.filter(isNode).map(normalizeNode),
       del: record.del.filter((id: unknown) => typeof id === "string"),
     };

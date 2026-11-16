@@ -28,6 +28,7 @@ declare module "x2sdk/lib_x2cli/client" {
   export interface Message {
     payload: Uint8Array;
     pos: bigint;
+    carrier: { seq_time_ns: bigint };
   }
 
   export interface RecordsEvent {
