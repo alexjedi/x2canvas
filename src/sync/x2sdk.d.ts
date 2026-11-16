@@ -67,6 +67,7 @@ declare module "x2sdk/lib_x2cli/client" {
   export function MessagesOf(event: RecordsEvent, sid: bigint): Message[];
   export function RawText(record: Uint8Array): string | null;
   export function RawRecord(text: string): Uint8Array;
+  export function RawRecordBytes(bytes: Uint8Array): Uint8Array;
 }
 
 declare module "x2sdk/lib_x2cli/writer" {

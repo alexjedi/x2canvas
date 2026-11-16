@@ -46,6 +46,9 @@ function request<T>(build: (database: IDBDatabase) => IDBRequest<T>): Promise<T 
 
 export const readAsset = (id: string) => request<StoredAsset>((database) => database.transaction(ASSETS, "readonly").objectStore(ASSETS).get(id));
 
+export const assetKeys = async (): Promise<string[]> =>
+  ((await request((database) => database.transaction(ASSETS, "readonly").objectStore(ASSETS).getAllKeys())) ?? []).map(String);
+
 export const writeAsset = (asset: StoredAsset) => request((database) => database.transaction(ASSETS, "readwrite").objectStore(ASSETS).put(asset));
 
 function isValid(list: SceneNode[]): boolean {

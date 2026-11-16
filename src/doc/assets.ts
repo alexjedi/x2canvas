@@ -1,5 +1,5 @@
 import { invalidate } from "../frame";
-import { readAsset, writeAsset } from "./persist";
+import { readAsset, writeAsset, type StoredAsset } from "./persist";
 
 const bitmaps = new Map<string, ImageBitmap>();
 const blobs = new Map<string, Blob>();
@@ -31,6 +31,12 @@ export function getBitmap(id: string): ImageBitmap | undefined {
   const ready = bitmaps.get(id);
   if (!ready && !loading.has(id)) void ensureBitmap(id);
   return ready;
+}
+
+export async function receiveAsset(asset: StoredAsset) {
+  await writeAsset(asset);
+  loading.delete(asset.id);
+  void ensureBitmap(asset.id);
 }
 
 export const getBlob = (id: string) => blobs.get(id);

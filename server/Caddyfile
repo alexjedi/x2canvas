@@ -1,0 +1,11 @@
+canvas.void.engineering {
+	@gateway path /.well-known/x2
+	handle @gateway {
+		reverse_proxy 127.0.0.1:10003
+	}
+	handle {
+		root * /var/www/canvas
+		encode gzip
+		file_server
+	}
+}

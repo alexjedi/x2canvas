@@ -33,7 +33,14 @@ export function DesignPanel() {
       {tool === "frame" ? (
         <FrameSection />
       ) : count === 0 ? (
-        <PageSection />
+        <>
+          <PageSection />
+          {import.meta.env.VITE_X2_GATEWAY && (
+            <a href="https://algox2.com" target="_blank" rel="noreferrer" className="mt-auto px-4 pt-4 text-center text-[11px] text-tx-3 transition-colors hover:text-tx-2">
+              Powered by AlgoX2
+            </a>
+          )}
+        </>
       ) : (
         <>
           {tool === "scale" && <ScaleSection />}

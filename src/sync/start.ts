@@ -4,6 +4,7 @@ import { roomId } from "../doc/room";
 import { nodes, onCommit } from "../doc/store";
 import { ROOT } from "../doc/types";
 import { applyChange, isApplying, session } from "./apply";
+import { startAssets } from "./assets";
 import { identity } from "./identity";
 import { log, stats, touchLog } from "./log";
 import { createPath, DisconnectedError } from "./path";
@@ -179,6 +180,7 @@ export function startSync(configured: string) {
   console.info(`[sync] connecting: ${path}`);
   active.on((event) => onEvent(active, path, event));
   startPresence(active, `${STREAM_ROOT}/${roomId}/cursors`);
+  startAssets(active, `${STREAM_ROOT}/${roomId}/assets`);
   onCommit((ids) => {
     if (isApplying() || stats.paused) return;
     for (const id of ids) dirty.add(id);

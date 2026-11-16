@@ -1,0 +1,14 @@
+[Unit]
+Description=X2 single-node instance for Canvas
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/srv/x2/run.sh
+ExecStop=/usr/bin/podman stop x2
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=40
+
+[Install]
+WantedBy=multi-user.target
