@@ -1,16 +1,36 @@
-# Running Canvas against a local X2
+# Running Canvas against X2 on a private VM
 
-Phase 0 of [the server plan](x2-server-plan.md). Sync is off unless `VITE_X2_GATEWAY` is set, and a build without it contains no SDK code.
+Phase 0 of [the server plan](x2-server-plan.md). X2 runs on a Hetzner Cloud VM that accepts SSH only; Canvas runs on your machine and reaches the gateway through an SSH tunnel. Sync is off unless `VITE_X2_GATEWAY` is set, and a build without it contains no SDK code.
 
-## What you need
+## What you need on your machine
 
 - A clone of x2sdk next to this repo, at `../x2sdk`. Set `X2SDK_TS=/path/to/x2sdk/ts` if it lives elsewhere.
-- A container runtime, since the X2 server is a Linux image. Give its VM at least 6 GB of memory: X2 takes 4 GB of shared memory.
+- An SSH key. Nothing else: no container runtime, no Cloudflare.
 
-## Start X2
+## 1. Create the VM
+
+In the [Hetzner Cloud Console](https://console.hetzner.cloud), inside a project:
+
+1. **Security → SSH keys → Add SSH key**: paste the output of `cat ~/.ssh/id_ed25519.pub`.
+2. **Firewalls → Create firewall**: one inbound rule, TCP port 22. Delete any other inbound rule. Limiting the source to your own IP is better still.
+3. **Servers → Add server**:
+   - Location: any that offers Arm64.
+   - Image: Ubuntu 24.04.
+   - Type: shared vCPU, **Arm64**, 4 vCPU and 8 GB RAM. An x86 type also works but needs the TSC rate passed to the container, see the x2sdk README.
+   - Networking: keep the public IPv4.
+   - SSH keys: the key from step 1.
+   - Firewalls: the firewall from step 2.
+   - No volume and no backups for this phase.
+
+Note the server's IP address.
+
+## 2. Start X2 on the VM
 
 ```sh
-docker run --rm -it --network host --shm-size=4g --security-opt seccomp=unconfined ghcr.io/algox2/x2sdk:latest
+ssh root@<ip>
+apt-get update && apt-get install -y podman
+podman run -d --name x2 --network host --shm-size=4g ghcr.io/algox2/x2sdk:latest sleep infinity
+podman exec -it -w /x2sdk x2 bash
 ```
 
 Inside the container:
@@ -20,11 +40,23 @@ x2sup -temp -daemon -ui
 x2cfg -p
 ```
 
-`x2cfg -p` prints the instance's ports. The gateway's HTTP port is the value of the first `http<N>port` line, and its address is `http<N>ip` on the same index.
+`x2cfg -p` prints the instance's ports. The gateway's HTTP port is the value of the first `http<N>port` line. Leave the container with `exit`; it keeps running.
 
-If the pull is refused, log in first: `gh auth token | docker login ghcr.io -u <github user> --password-stdin`.
+If the pull is refused, the registry needs a login. Make a GitHub token with only the `read:packages` scope and run `podman login ghcr.io -u <github user>` on the VM.
 
-## Start Canvas
+The instance is temporary: `podman rm -f x2` removes it and every stream it holds.
+
+## 3. Open the tunnel
+
+On your machine, in its own terminal:
+
+```sh
+ssh -N -L <port>:127.0.0.1:<port> -L 3000:127.0.0.1:3000 root@<ip>
+```
+
+The gateway is now at `127.0.0.1:<port>` on your machine and the X2 console at `http://localhost:3000`.
+
+## 4. Start Canvas
 
 ```sh
 VITE_X2_GATEWAY=127.0.0.1:<port> pnpm dev
@@ -44,3 +76,7 @@ Status lines appear in the browser console with the prefix `[sync]`.
 - Images are not synced: an image layer shows empty in the other tab.
 - Remote changes are not part of undo history.
 - Every load reads the room from its first record.
+
+## Stopping
+
+Delete the server in the console to stop paying for it. Hetzner bills a stopped server as well as a running one.
