@@ -29,8 +29,8 @@ let mergeable = false;
 
 const snapshot = (node: SceneNode): SceneNode => ({ ...node, children: node.children.slice() });
 
-function emit(ids: Iterable<string>) {
-  commitListeners.forEach((fn) => fn(ids));
+function emit(changed: Map<string, Snapshot> | string[]) {
+  commitListeners.forEach((fn) => fn(Array.isArray(changed) ? changed : changed.keys()));
 }
 
 export function onCommit(fn: (ids: Iterable<string>) => void) {
@@ -89,7 +89,7 @@ export function end() {
   }
   mergeable = true;
   future.length = 0;
-  emit(before.keys());
+  emit(before);
 }
 
 export function transact<T>(fn: () => T, mergeKey = ""): T {
@@ -135,7 +135,7 @@ export function undo() {
   restore(entry.before);
   future.push(entry);
   mergeable = false;
-  emit(entry.before.keys());
+  emit(entry.before);
 }
 
 export function redo() {
@@ -145,7 +145,7 @@ export function redo() {
   restore(entry.after);
   past.push(entry);
   mergeable = false;
-  emit(entry.after.keys());
+  emit(entry.after);
 }
 
 export const canUndo = () => past.length > 0;
