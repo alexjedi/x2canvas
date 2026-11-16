@@ -1,8 +1,8 @@
 import { createDocument, normalizeNode } from "./create";
+import { databaseName } from "./room";
 import { loadNodes, nodes, onCommit } from "./store";
 import { ROOT, type SceneNode } from "./types";
 
-const DB_NAME = "canvas";
 const NODES = "nodes";
 const ASSETS = "assets";
 const FLUSH_DELAY = 400;
@@ -18,9 +18,9 @@ const dirty = new Set<string>();
 let db: IDBDatabase | null = null;
 let timer = 0;
 
-function openDatabase(): Promise<IDBDatabase> {
+function openDatabase(name: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 2);
+    const request = indexedDB.open(name, 2);
     request.onupgradeneeded = () => {
       const database = request.result;
       if (!database.objectStoreNames.contains(NODES)) database.createObjectStore(NODES, { keyPath: "id" });
@@ -88,9 +88,29 @@ async function collectAssets() {
   for (const key of unused) store.delete(key);
 }
 
+const done = (transaction: IDBTransaction) =>
+  new Promise<void>((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+
+export async function copyDocument(name: string) {
+  flush();
+  const assets = (await request<StoredAsset[]>((database) => database.transaction(ASSETS, "readonly").objectStore(ASSETS).getAll())) ?? [];
+  const target = await openDatabase(name);
+  const transaction = target.transaction([NODES, ASSETS], "readwrite");
+  const nodeStore = transaction.objectStore(NODES);
+  const assetStore = transaction.objectStore(ASSETS);
+  for (const node of nodes.values()) nodeStore.put(node);
+  for (const asset of assets) assetStore.put(asset);
+  await done(transaction);
+  target.close();
+}
+
 export async function startPersistence() {
   try {
-    db = await openDatabase();
+    db = await openDatabase(databaseName);
   } catch {
     db = null;
   }

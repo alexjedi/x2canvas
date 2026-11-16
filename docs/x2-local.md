@@ -70,16 +70,17 @@ VITE_X2_GATEWAY=127.0.0.1:<port> pnpm dev
 
 With a bare `host:port` the dev server relays `/.well-known/x2` to the gateway, so the page dials its own origin. A full `ws://` or `wss://` URL is dialed directly.
 
-Open `http://localhost:5173/#demo`. The part after `#` names the room, stored on the stream `/public/canvas/demo`. Without a `#room` the page does not sync.
+Open `http://localhost:5173/`. Right-click the canvas and choose **Share as a room**: the document is copied into a new room, the link is copied to the clipboard, and the page reloads into the room. Open the link in a second tab.
 
 Status lines appear in the browser console with the prefix `[sync]`.
 
-## What phase 0 does
+## How rooms behave
 
-- A tab that joins an empty room publishes its whole local document to it.
-- A tab that joins a room with records **replaces its local document** with the room's. Use a room only from an origin whose local document you can lose.
-- After that, every commit is sent as the changed nodes, last writer wins per node, in stream order.
-- Images are not synced: an image layer shows empty in the other tab.
+- A room is the part of the URL after `#`. Its document lives on the stream `/public/canvas/<room>/doc`.
+- Each room has its own browser database, `canvas-room-<room>`, so a room never touches the local document. Entering or leaving a room reloads the page.
+- A tab that joins an empty room publishes its copy to it. A tab that joins a room with records takes the room's document.
+- Every commit is sent as the changed nodes, last writer wins per node, in stream order.
+- Images are not synced yet: an image layer shows empty for other people.
 - Remote changes are not part of undo history.
 - Every load reads the room from its first record.
 

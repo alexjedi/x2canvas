@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { installGroups } from "./doc/groups";
 import { startPersistence } from "./doc/persist";
+import { roomId, watchRoom } from "./doc/room";
 import { onCommit } from "./doc/store";
 import { sanitize } from "./editor/state";
 import { App } from "./ui/App";
@@ -17,6 +18,6 @@ startPersistence().then(() => {
       <App />
     </StrictMode>,
   );
-  const gateway: string | undefined = import.meta.env.VITE_X2_GATEWAY;
-  if (gateway) void import("./sync/start").then((sync) => sync.startSync(gateway));
+  watchRoom();
+  if (import.meta.env.VITE_X2_GATEWAY && roomId) void import("./sync/start").then((sync) => sync.startSync(import.meta.env.VITE_X2_GATEWAY));
 });

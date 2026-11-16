@@ -1,3 +1,4 @@
+import { roomId } from "../doc/room";
 import { nodes } from "../doc/store";
 import {
   addAutoLayout,
@@ -13,6 +14,7 @@ import {
   ungroupSelection,
 } from "../editor/actions";
 import { editor } from "../editor/state";
+import { leaveRoom, shareDocument } from "../sync/share";
 import { useFrame } from "./hooks";
 import { MenuItem, MenuSeparator } from "./MenuItem";
 
@@ -40,6 +42,13 @@ export function MenuItems() {
       <MenuSeparator />
       <MenuItem label={hidden ? "Show" : "Hide"} hint="⇧⌘H" disabled={empty} onSelect={() => toggleSelected("visible")} />
       <MenuItem label={locked ? "Unlock" : "Lock"} hint="⇧⌘L" disabled={empty} onSelect={() => toggleSelected("locked")} />
+      {import.meta.env.VITE_X2_GATEWAY && (
+        <>
+          <MenuSeparator />
+          <MenuItem label={roomId ? "Copy room link" : "Share as a room"} onSelect={shareDocument} />
+          {roomId && <MenuItem label="Leave room" onSelect={leaveRoom} />}
+        </>
+      )}
     </>
   );
 }

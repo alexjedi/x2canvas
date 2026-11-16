@@ -1,6 +1,7 @@
 import { Client, MessagesOf, TAIL, type ClientEvent } from "x2sdk/lib_x2cli/client";
 import { openWriter, ReopenedError, type Writer } from "x2sdk/lib_x2cli/writer";
 import { createId } from "../doc/create";
+import { roomId } from "../doc/room";
 import { applyRemote, nodes, onCommit } from "../doc/store";
 import { ROOT } from "../doc/types";
 import { createPath, DisconnectedError } from "./path";
@@ -39,12 +40,6 @@ function fail(reason: unknown) {
 function gatewayUrl(configured: string): string {
   if (configured.includes("://")) return configured;
   return `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/.well-known/x2`;
-}
-
-function roomName(): string {
-  return decodeURIComponent(location.hash.slice(1))
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]/g, "");
 }
 
 function publish(records: Uint8Array[]) {
@@ -159,9 +154,8 @@ function onEvent(active: Client, path: string, event: ClientEvent) {
 }
 
 export function startSync(configured: string) {
-  const room = roomName();
-  if (client || !room) return;
-  const path = `${STREAM_ROOT}/${room}`;
+  if (client || !roomId) return;
+  const path = `${STREAM_ROOT}/${roomId}/doc`;
   const active = new Client({ gw: gatewayUrl(configured), hb: true });
   client = active;
   console.info(`[sync] connecting: ${path}`);
