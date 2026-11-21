@@ -15,6 +15,6 @@ export default defineConfig(({ mode }) => {
       fs: { allow: [".", sdk] },
       proxy: relayed ? { "/.well-known/x2": { target: `http://${gateway}`, ws: true, changeOrigin: true } } : undefined,
     },
-    build: { chunkSizeWarningLimit: 700 },
+    build: { chunkSizeWarningLimit: 700, rollupOptions: { input: gateway ? ["index.html", "streams/index.html"] : ["index.html"] } },
   };
 });

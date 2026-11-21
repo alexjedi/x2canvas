@@ -7,7 +7,7 @@ import { applyChange, isApplying, session } from "./apply";
 import { startAssets } from "./assets";
 import { identity } from "./identity";
 import { log, stats, touchLog } from "./log";
-import { createPath, DisconnectedError } from "./path";
+import { createPath, DisconnectedError, gatewayUrl } from "./path";
 import { startPresence } from "./presence";
 import { decodeChange, encodeChanges, encodeMark, type Change } from "./records";
 
@@ -39,11 +39,6 @@ function fail(reason: unknown) {
   setStatus("failed", String(reason));
   window.clearTimeout(timer);
   client?.leave();
-}
-
-function gatewayUrl(configured: string): string {
-  if (configured.includes("://")) return configured;
-  return `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/.well-known/x2`;
 }
 
 function publish(records: Uint8Array[]) {

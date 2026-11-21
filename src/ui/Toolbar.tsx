@@ -1,6 +1,7 @@
-import { Circle, Frame, Hand, ImagePlus, MousePointer2, PenTool, Scaling, Square, SunMoon, Type } from "lucide-react";
-import { pickImages, toggleTheme } from "../editor/actions";
+import { Circle, Frame, Hand, ImagePlus, MousePointer2, PenTool, Scaling, Square, Type } from "lucide-react";
+import { pickImages } from "../editor/actions";
 import { IconButton } from "./controls/IconButton";
+import { PointTools } from "./PointTools";
 import { ToolButton } from "./ToolButton";
 
 export function Toolbar() {
@@ -34,10 +35,7 @@ export function Toolbar() {
         <ToolButton tool="hand" tip="Hand (H)">
           <Hand size={15} />
         </ToolButton>
-        <span className="mx-1 h-4 w-px bg-field-2" />
-        <IconButton tip="Light / dark" onClick={toggleTheme}>
-          <SunMoon size={15} />
-        </IconButton>
+        <PointTools />
       </div>
     </div>
   );

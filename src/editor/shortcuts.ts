@@ -22,7 +22,7 @@ import {
   zoomBy,
   zoomToFit,
 } from "./actions";
-import { editor, select, setTool, viewport, type ToolId } from "./state";
+import { editor, select, setTool, toggleChrome, viewport, type ToolId } from "./state";
 
 const TOOL_KEYS: Record<string, ToolId> = { v: "move", k: "scale", f: "frame", r: "rect", o: "ellipse", h: "hand", p: "pen", t: "text" };
 
@@ -50,6 +50,7 @@ function onKeyDown(event: KeyboardEvent) {
   else if (mod && key === "[") reorder("backward");
   else if (mod && (key === "=" || key === "+")) zoomBy(2);
   else if (mod && key === "-") zoomBy(0.5);
+  else if (mod && key === "\\") toggleChrome();
   else if (mod && key === "0") zoomAt(viewport.width / 2, viewport.height / 2, 1);
   else if (mod) handled = false;
   else if (key === "a" && event.shiftKey) addAutoLayout();

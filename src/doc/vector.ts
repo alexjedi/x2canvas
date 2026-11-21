@@ -1,5 +1,5 @@
 import { edit, nodes } from "./store";
-import type { SceneNode, VectorPath } from "./types";
+import type { Point, SceneNode, VectorPath } from "./types";
 
 export const STRIDE = 6;
 
@@ -209,6 +209,50 @@ export function splitSegment(path: VectorPath, segment: number, t: number): numb
   }
   p.splice(a + STRIDE, 0, ...inserted);
   return segment + 1;
+}
+
+export function segmentPoint(path: VectorPath, segment: number, t: number): Point {
+  const p = path.points;
+  const a = segment * STRIDE;
+  const b = ((segment + 1) % (p.length / STRIDE)) * STRIDE;
+  return { x: cubic(p[a], p[a + 4], p[b + 2], p[b], t), y: cubic(p[a + 1], p[a + 5], p[b + 3], p[b + 1], t) };
+}
+
+export const isEndpoint = (path: VectorPath, index: number) => !path.closed && (index === 0 || index === path.points.length / STRIDE - 1);
+
+function reversed(points: readonly number[]): number[] {
+  const out: number[] = [];
+  for (let o = points.length - STRIDE; o >= 0; o -= STRIDE) out.push(points[o], points[o + 1], points[o + 4], points[o + 5], points[o + 2], points[o + 3]);
+  return out;
+}
+
+export function joinEndpoints(paths: VectorPath[], fromPath: number, fromIndex: number, toPath: number, toIndex: number): number {
+  const source = paths[fromPath].points;
+  if (fromPath === toPath) {
+    const count = source.length / STRIDE;
+    if (count < 3 || fromIndex === toIndex) return -1;
+    const last = source.length - STRIDE;
+    if (fromIndex === 0) {
+      source[last + 4] = source[last] + source[4] - source[0];
+      source[last + 5] = source[last + 1] + source[5] - source[1];
+      source.splice(0, STRIDE);
+    } else {
+      source[2] = source[0] + source[last + 2] - source[last];
+      source[3] = source[1] + source[last + 3] - source[last + 1];
+      source.splice(last, STRIDE);
+    }
+    paths[fromPath].closed = true;
+    return globalPoint(paths, fromPath, fromIndex === 0 ? count - 2 : 0);
+  }
+  const head = fromIndex === 0 ? reversed(source) : source.slice();
+  const tail = toIndex === 0 ? paths[toPath].points.slice() : reversed(paths[toPath].points);
+  const last = head.length - STRIDE;
+  tail[2] = tail[0] + head[last + 2] - head[last];
+  tail[3] = tail[1] + head[last + 3] - head[last + 1];
+  const keep = Math.min(fromPath, toPath);
+  paths[keep] = { closed: false, points: head.slice(0, last).concat(tail) };
+  paths.splice(Math.max(fromPath, toPath), 1);
+  return globalPoint(paths, keep, last / STRIDE);
 }
 
 export interface SegmentHit {

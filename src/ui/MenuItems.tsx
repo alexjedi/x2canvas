@@ -1,4 +1,4 @@
-import { roomId } from "../doc/room";
+import { ownRoom, roomId } from "../doc/room";
 import { nodes } from "../doc/store";
 import {
   addAutoLayout,
@@ -46,7 +46,7 @@ export function MenuItems() {
         <>
           <MenuSeparator />
           <MenuItem label={roomId ? "Copy room link" : "Share as a room"} onSelect={shareDocument} />
-          {roomId && <MenuItem label="Leave room" onSelect={leaveRoom} />}
+          {roomId !== ownRoom && <MenuItem label="Leave room" onSelect={leaveRoom} />}
         </>
       )}
     </>

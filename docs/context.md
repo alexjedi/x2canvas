@@ -15,7 +15,7 @@ The state of this repo as of 2026-11-16, for anyone (or any agent) picking the w
 - `CLAUDE.md` holds the working rules: ask about design decisions, plan first, performance first, no visual testing by the agent, no code comments, no attribution trailers.
 - Commits and pushes are allowed in this repo. They are not allowed on public Canvas's `main`.
 - Nothing in the x2sdk repo is to be changed from here.
-- A build without `VITE_X2_GATEWAY` must contain no sync code. Every sync import sits behind that variable so the bundler drops it. Check `dist/` after touching an import: a static build is one JS file.
+- A build without `VITE_X2_GATEWAY` must contain no sync code. Every sync import sits behind that variable so the bundler drops it. Check `dist/` after touching an import: a static build is one JS file plus the lazy `demo` chunk.
 
 ## How it works
 
@@ -27,7 +27,7 @@ Everything is a stream under `/public/canvas/<room>/`, written and read by anony
 | `cursors` | Presence, about 15 records a second per active person: pointer, selection, page, and nodes changed inside an open drag | Tail only |
 | `assets` | Images in 32 KB chunks: a 2-byte header length, a JSON header `{id, i, n, w, h, t}`, then bytes | From position 0 |
 
-- **Rooms.** The room id is the URL hash. Each room has its own IndexedDB database (`canvas-room-<id>`); the local document stays in `canvas`. Entering or leaving a room reloads the page.
+- **Rooms.** The room id is the URL hash. Each room has its own IndexedDB database (`canvas-room-<id>`). Opening the site without a hash never stays local: the first visit copies the local `canvas` document into a new room and remembers its id in `localStorage` (`canvas:room`); later visits go straight to that room, so history is recorded from the first edit. Leaving a room returns to the remembered one, and opening a file creates a new remembered room. Entering or leaving a room reloads the page.
 - **Merging.** Last writer wins per node, in stream order. A tab does not apply its own records when they come back; it skips remote changes to nodes it has unsent or unacknowledged edits for.
 - **Joining.** An empty `doc` stream is seeded from the tab's copy. A stream with records replaces the tab's copy. That is also how a wiped server recovers: the first returning tab re-seeds.
 - **History.** The tab keeps every `doc` record in memory. Versions are computed from pauses (30 s idle, 5 min at most). Preview replays a prefix; restore publishes that state as a new record.
@@ -44,6 +44,8 @@ Everything is a stream under `/public/canvas/<room>/`, written and read by anony
 | `src/sync/assets.ts` | Image chunks |
 | `src/sync/history.ts`, `src/ui/history/HistoryPanel.tsx` | Versions, preview, time-lapse |
 | `src/sync/share.ts` | Share, fork, leave |
+| `src/sync/list.ts`, `src/streams/`, `streams/index.html` | The `/streams` page: a read-only tree of `/public/canvas`, listed once per page load. Built only with `VITE_X2_GATEWAY`. |
+| `src/doc/demo.ts` | The Demo page added to every new document and new room, loaded as a lazy chunk |
 | `docs/server.md` | Running, stopping and reviving the server; deploying |
 | `docs/x2-server-plan.md` | The original plan. Historical: the phases and the Cloudflare parts did not happen as written. |
 

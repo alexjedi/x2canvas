@@ -4,7 +4,7 @@ import { IconButton } from "./controls/IconButton";
 import { useFrame } from "./hooks";
 
 export function ToolButton({ tool, tip, children }: { tool: ToolId; tip: string; children: ReactNode }) {
-  const active = useFrame(() => editor.tool === tool);
+  const active = useFrame(() => editor.tool === tool && (tool !== "move" || editor.pointTool === "move"));
   return (
     <IconButton tip={tip} active={active} onClick={() => setTool(tool)}>
       {children}

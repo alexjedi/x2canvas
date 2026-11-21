@@ -12,9 +12,14 @@ declare module "x2sdk/gen/x2_gen" {
     retcode: number;
     text: string;
   }
+  export class GUCmdOutputMsg {
+    request_id: RequestId;
+    text: string;
+  }
+  export function GUCmdOutputMsg_Decode(view: DataView, offset: number): GUCmdOutputMsg;
   export function UGCmdMsg_Encode(view: DataView, offset: number, parent: UGCmdMsg): number;
   export function GUEndRequestMsg_Decode(view: DataView, offset: number): GUEndRequestMsg;
-  export const x2_Msgtype: { readonly GUEndRequestMsg: number };
+  export const x2_Msgtype: { readonly GUEndRequestMsg: number; readonly GUCmdOutputMsg: number };
 }
 
 declare module "x2sdk/lib_x2cli/client" {

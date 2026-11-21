@@ -6,6 +6,7 @@ export interface Pointer {
   shift: boolean;
   alt: boolean;
   meta: boolean;
+  ctrl: boolean;
   clicks: number;
 }
 

@@ -44,7 +44,7 @@ export function PointSection() {
   return (
     <Section title="Point">
       {points.length === 0 ? (
-        <p className="px-1 text-tx-3">Select a point to edit it. Click a line to add one, drag a line to bend it.</p>
+        <p className="px-1 text-tx-3">Select a point to edit it. Click the middle of a line to add one, or use the add point and bend tools.</p>
       ) : (
         <>
           <Row>

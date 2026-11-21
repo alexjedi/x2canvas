@@ -65,6 +65,7 @@ export function attachInput(canvas: HTMLCanvasElement) {
       shift: event.shiftKey,
       alt: event.altKey,
       meta: event.metaKey || (event.ctrlKey && !IS_MAC),
+      ctrl: event.ctrlKey,
       clicks,
     };
   }

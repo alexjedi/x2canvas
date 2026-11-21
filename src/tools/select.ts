@@ -547,7 +547,7 @@ export function createSelectTool(proportional: boolean): Tool {
       }
       clicked = target.id;
       if (pointer.shift) {
-        select(wasSelected ? editor.selection.filter((id) => id !== target.id) : [...editor.selection, target.id]);
+        if (!wasSelected) select([...editor.selection, target.id]);
       } else if (!wasSelected) {
         select([target.id]);
       }
@@ -568,7 +568,9 @@ export function createSelectTool(proportional: boolean): Tool {
       if (mode === "move" || mode === "resize" || mode === "rotate" || mode === "multi") end();
       else if (mode === "marquee" && !editor.marquee && pendingFrame) {
         select(pointer.shift ? [...baseSelection, pendingFrame] : [pendingFrame]);
-      } else if (mode === "pending" && clicked && wasSelected && !pointer.shift && editor.selection.length > 1) {
+      } else if (mode === "pending" && clicked && wasSelected && pointer.shift) {
+        select(editor.selection.filter((id) => id !== clicked));
+      } else if (mode === "pending" && clicked && wasSelected && editor.selection.length > 1) {
         select([clicked]);
       }
       reset();

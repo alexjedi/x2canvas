@@ -51,7 +51,7 @@ export const assetKeys = async (): Promise<string[]> =>
 
 export const writeAsset = (asset: StoredAsset) => request((database) => database.transaction(ASSETS, "readwrite").objectStore(ASSETS).put(asset));
 
-function isValid(list: SceneNode[]): boolean {
+export function isValid(list: SceneNode[]): boolean {
   const ids = new Set(list.map((node) => node.id));
   const root = list.find((node) => node.id === ROOT);
   if (!root || root.children.length === 0) return false;
@@ -111,6 +111,26 @@ export async function copyDocument(name: string) {
   target.close();
 }
 
+export async function replaceDocument(list: readonly SceneNode[], assets: readonly StoredAsset[], name = databaseName): Promise<boolean> {
+  const current = name === databaseName;
+  const database = current ? db : await openDatabase(name);
+  if (!database) return false;
+  if (current) {
+    window.clearTimeout(timer);
+    dirty.clear();
+    db = null;
+  }
+  const transaction = database.transaction([NODES, ASSETS], "readwrite");
+  const nodeStore = transaction.objectStore(NODES);
+  const assetStore = transaction.objectStore(ASSETS);
+  nodeStore.clear();
+  for (const node of list) nodeStore.put(node);
+  for (const asset of assets) assetStore.put(asset);
+  await done(transaction);
+  if (!current) database.close();
+  return true;
+}
+
 export async function startPersistence() {
   try {
     db = await openDatabase(databaseName);
@@ -123,6 +143,7 @@ export async function startPersistence() {
     void collectAssets();
   } else {
     createDocument();
+    (await import("./demo")).addDemo();
     if (db && stored.length > 0) db.transaction(NODES, "readwrite").objectStore(NODES).clear();
     saveAll();
   }

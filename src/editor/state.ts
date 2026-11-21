@@ -6,6 +6,7 @@ import { setHitSlop } from "../doc/vector";
 import { invalidate } from "../frame";
 
 export type ToolId = "move" | "scale" | "frame" | "rect" | "ellipse" | "pen" | "text" | "hand";
+export type PointTool = "move" | "add" | "bend";
 
 export interface Guide {
   x0: number;
@@ -40,6 +41,9 @@ export const viewport = { width: 0, height: 0, dpr: 1 };
 export const editor = {
   page: "",
   tool: "move" as ToolId,
+  pointTool: "move" as PointTool,
+  ghost: null as Point | null,
+  chrome: true,
   selection: EMPTY,
   selected: new Set<string>(),
   hover: "",
@@ -64,6 +68,8 @@ export function setEditing(id: string) {
   const previous = editor.editing;
   editor.editing = id;
   editor.points = NO_POINTS;
+  editor.pointTool = "move";
+  editor.ghost = null;
   editor.pen = null;
   editor.range = null;
   if (previous) discardEmpty(previous);
@@ -99,6 +105,27 @@ export function setPoints(points: readonly number[]) {
   invalidate();
 }
 
+export function setGhost(point: Point | null) {
+  const current = editor.ghost;
+  if (current === point || (current && point && current.x === point.x && current.y === point.y)) return;
+  editor.ghost = point;
+  invalidate();
+}
+
+export function setPointTool(tool: PointTool) {
+  if (editor.tool === "move" && editor.pointTool === tool) return;
+  editor.tool = "move";
+  editor.pointTool = tool;
+  editor.pen = null;
+  editor.ghost = null;
+  invalidate();
+}
+
+export function toggleChrome() {
+  editor.chrome = !editor.chrome;
+  invalidate();
+}
+
 export function setPen(point: Point | null) {
   if (!point && !editor.pen) return;
   editor.pen = point;
@@ -128,9 +155,11 @@ export function setHover(id: string) {
 }
 
 export function setTool(tool: ToolId) {
-  if (editor.tool === tool) return;
+  if (editor.tool === tool && editor.pointTool === "move") return;
   editor.tool = tool;
+  editor.pointTool = "move";
   editor.pen = null;
+  editor.ghost = null;
   if (tool !== "move" && tool !== "pen" && tool !== "hand") setEditing("");
   invalidate();
 }

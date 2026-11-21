@@ -1,16 +1,23 @@
-import { createId } from "../doc/create";
 import { copyDocument } from "../doc/persist";
-import { roomDatabase, roomId } from "../doc/room";
+import { newRoomId, rememberRoom, roomDatabase, roomId } from "../doc/room";
 
 const roomLink = (id: string) => `${location.origin}${location.pathname}#${id}`;
 
 const copyLink = (id: string) => navigator.clipboard.writeText(roomLink(id)).catch(() => undefined);
 
 export async function forkRoom() {
-  const id = createId() + createId();
+  const id = newRoomId();
   void copyLink(id);
   await copyDocument(roomDatabase(id));
   location.hash = id;
+}
+
+export async function openOwnRoom() {
+  const id = newRoomId();
+  await copyDocument(roomDatabase(id)).catch(() => undefined);
+  rememberRoom(id);
+  location.hash = id;
+  location.reload();
 }
 
 export function shareDocument() {

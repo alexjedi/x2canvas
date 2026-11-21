@@ -11,6 +11,10 @@ import "./styles.css";
 installGroups();
 
 startPersistence().then(() => {
+  if (import.meta.env.VITE_X2_GATEWAY && !roomId) {
+    void import("./sync/share").then((share) => share.openOwnRoom());
+    return;
+  }
   sanitize();
   onCommit(sanitize);
   createRoot(document.getElementById("root")!).render(

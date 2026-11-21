@@ -354,6 +354,13 @@ export function pageOf(id: string): string {
 }
 
 export function selectAll() {
+  const edited = nodes.get(editor.editing);
+  if (edited?.kind === "vector") {
+    let total = 0;
+    for (const path of edited.paths) total += path.points.length / STRIDE;
+    setPoints(Array.from({ length: total }, (_, index) => index));
+    return;
+  }
   const first = nodes.get(editor.selection[0] ?? "");
   const parent = nodes.get(first?.parent ?? editor.page);
   if (!parent) return;
@@ -370,6 +377,21 @@ export function selectParent() {
 }
 
 export function nudge(dx: number, dy: number) {
+  const edited = nodes.get(editor.editing);
+  if (edited?.kind === "vector") {
+    const angle = (-edited.rotation * Math.PI) / 180;
+    const lx = dx * Math.cos(angle) - dy * Math.sin(angle);
+    const ly = dx * Math.sin(angle) + dy * Math.cos(angle);
+    editPoints((paths, path, index) => {
+      const p = paths[path].points;
+      const o = index * STRIDE;
+      for (let k = 0; k < STRIDE; k += 2) {
+        p[o + k] += lx;
+        p[o + k + 1] += ly;
+      }
+    }, "nudge");
+    return;
+  }
   const ids = roots();
   if (!ids.length) return;
   transact(() => {

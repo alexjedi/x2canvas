@@ -384,6 +384,8 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     const edited = nodes.get(editor.editing);
     for (const id of selection) if (id !== editor.editing) outline(id, thin, selection.length === 1);
     if (edited?.kind === "vector") drawVector(edited, thin);
+    const ghost = editor.ghost;
+    if (ghost) square(ghost.x * view[0] + view[4], ghost.y * view[3] + view[5], ANCHOR_SIZE * viewport.dpr, false);
     if (selection.length > 1) {
       const bounds = unionBounds(selection);
       if (bounds) {
