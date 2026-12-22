@@ -23,7 +23,7 @@ const PALETTE = [
 ];
 
 const swatchClass =
-  "size-5 cursor-pointer rounded-md shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--color-tx)_14%,transparent)] transition-transform hover:scale-110";
+  "size-5 cursor-pointer rounded-md shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--color-tx)_14%,transparent)] transition-transform duration-150 ease-out hover:scale-110 active:scale-[0.97]";
 
 export function Swatches({ current, onPick }: { current: string | null; onPick: (color: string) => void }) {
   const saved = useFrame(() => prefs.swatches);

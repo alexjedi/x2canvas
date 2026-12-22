@@ -1,3 +1,4 @@
+import { createId } from "./id";
 import { insertNodes, loadNodes, nodes, removeNode, transact } from "./store";
 import { ROOT, type NodeKind, type Paint, type SceneNode, type Stroke } from "./types";
 import { commitVector, pixelPaths, STRIDE } from "./vector";
@@ -71,10 +72,7 @@ function defaultFill(kind: NodeKind): Paint | null {
   return kind === "text" ? solid("#000000") : null;
 }
 
-export function createId(): string {
-  const parts = crypto.getRandomValues(new Uint32Array(2));
-  return parts[0].toString(36) + parts[1].toString(36);
-}
+export { createId };
 
 export function nextName(kind: NodeKind): string {
   let count = 1;

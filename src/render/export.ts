@@ -256,7 +256,7 @@ export async function svgMarkup(ids: readonly string[]): Promise<string> {
   return wrapSvg(-outset, -outset, bounds.width + outset * 2, bounds.height + outset * 2, defs, body);
 }
 
-function download(blob: Blob, name: string) {
+export function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

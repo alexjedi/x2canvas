@@ -1,5 +1,5 @@
 import { nodes } from "../../doc/store";
-import { editor } from "../../editor/state";
+import { editor, paintTargets } from "../../editor/state";
 import type { SceneNode } from "../../doc/types";
 import { useFrame, useSelectionEvery } from "../hooks";
 import { AppearanceSection } from "./AppearanceSection";
@@ -16,14 +16,13 @@ import { ScaleSection } from "./ScaleSection";
 import { StrokeSection } from "./StrokeSection";
 import { TextSection } from "./TextSection";
 
-const isPaintable = (node: SceneNode) => node.kind !== "group";
 const isImage = (node: SceneNode) => node.kind === "image";
 const isText = (node: SceneNode) => node.kind === "text";
 
 export function DesignPanel() {
   const count = useFrame(() => editor.selection.length);
   const tool = useFrame(() => editor.tool);
-  const paintable = useSelectionEvery(isPaintable);
+  const paintable = useFrame(() => paintTargets().length > 0);
   const images = useSelectionEvery(isImage);
   const texts = useSelectionEvery(isText);
   const points = useFrame(() => nodes.get(editor.editing)?.kind === "vector");

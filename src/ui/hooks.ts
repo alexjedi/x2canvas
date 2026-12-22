@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { nodes } from "../doc/store";
 import { rangeValue } from "../doc/text";
 import type { Gradient, NodeProps, Paint, SceneNode, Stroke, TextStyle } from "../doc/types";
-import { editor, rangeOf } from "../editor/state";
+import { editor, paintTargets, rangeOf } from "../editor/state";
 import { subscribe } from "../frame";
 
 export const MIXED = Symbol("mixed");
@@ -41,11 +41,12 @@ function same(a: unknown, b: unknown): boolean {
 
 export function useSelected<K extends keyof NodeProps>(key: K): NodeProps[K] | Mixed | undefined {
   return useFrame(() => {
-    const first = nodes.get(editor.selection[0] ?? "");
+    const ids = key === "fill" || key === "stroke" ? paintTargets() : editor.selection;
+    const first = nodes.get(ids[0] ?? "");
     if (!first) return undefined;
     const value = first[key];
-    for (let i = 1; i < editor.selection.length; i++) {
-      const node = nodes.get(editor.selection[i]);
+    for (let i = 1; i < ids.length; i++) {
+      const node = nodes.get(ids[i]);
       if (node && !same(node[key], value)) return MIXED;
     }
     return value;
@@ -69,9 +70,9 @@ export function useTextStyle<K extends keyof TextStyle>(key: K): TextStyle[K] | 
   });
 }
 
-export function useSelectionEvery(test: (node: SceneNode) => boolean): boolean {
+export function useSelectionEvery(test: (node: SceneNode) => boolean, painted = false): boolean {
   return useFrame(() =>
-    editor.selection.every((id) => {
+    (painted ? paintTargets() : editor.selection).every((id) => {
       const node = nodes.get(id);
       return !!node && test(node);
     }),

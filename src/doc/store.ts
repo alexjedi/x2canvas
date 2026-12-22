@@ -12,6 +12,7 @@ interface Entry {
 
 export const nodes = new Map<string, SceneNode>();
 export const structure = { version: 0 };
+export const access = { locked: false };
 
 const HISTORY_LIMIT = 200;
 const MERGE_WINDOW = 600;
@@ -43,6 +44,7 @@ export function onCommit(fn: (ids: Iterable<string>) => void) {
 export const openIds = (): Iterable<string> | null => open?.keys() ?? null;
 
 export function edit(id: string): SceneNode | undefined {
+  if (access.locked) return undefined;
   const node = nodes.get(id);
   if (open && !open.has(id)) open.set(id, node ? snapshot(node) : null);
   if (node) node.version++;
@@ -131,7 +133,7 @@ export function abort() {
 }
 
 export function undo() {
-  if (depth > 0) return;
+  if (depth > 0 || access.locked) return;
   const entry = past.pop();
   if (!entry) return;
   restore(entry.before);
@@ -141,7 +143,7 @@ export function undo() {
 }
 
 export function redo() {
-  if (depth > 0) return;
+  if (depth > 0 || access.locked) return;
   const entry = future.pop();
   if (!entry) return;
   restore(entry.after);
@@ -150,8 +152,8 @@ export function redo() {
   emit(entry.after);
 }
 
-export const canUndo = () => past.length > 0;
-export const canRedo = () => future.length > 0;
+export const canUndo = () => !access.locked && past.length > 0;
+export const canRedo = () => !access.locked && future.length > 0;
 
 export function setProps(id: string, props: Partial<NodeProps>) {
   begin();

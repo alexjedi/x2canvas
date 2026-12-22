@@ -3,18 +3,20 @@ import type { DragEvent, MouseEvent } from "react";
 import { isDescendant } from "../../doc/geometry";
 import { nodes } from "../../doc/store";
 import { dropLayers, renameNode, toggleFlag } from "../../editor/actions";
-import { clearDrop, editor, select, setDrop, setHover, toggleExpanded, type DropPosition } from "../../editor/state";
+import { clearDrop, editor, select, setAnchor, setDrop, setHover, toggleExpanded, type DropPosition } from "../../editor/state";
 import { cx } from "../controls/cx";
+import { DropLine } from "../controls/DropLine";
 import { useFrame, useNodeVersion } from "../hooks";
 import { InlineName } from "./InlineName";
 import { LayerIcon } from "./LayerIcon";
 import { LayerToggle } from "./LayerToggle";
+import { PAGE_DRAG } from "./PageRow";
 
 const INDENT = 14;
 
 export const ROW_HEIGHT = 28;
 
-export function LayerRow({ id, depth }: { id: string; depth: number }) {
+export function LayerRow({ id, depth, onRange }: { id: string; depth: number; onRange: (id: string) => boolean }) {
   useNodeVersion(id);
   const selected = useFrame(() => editor.selected.has(id));
   const hovered = useFrame(() => editor.hover === id);
@@ -28,6 +30,8 @@ export function LayerRow({ id, depth }: { id: string; depth: number }) {
 
   function onClick(event: MouseEvent) {
     event.stopPropagation();
+    if (event.shiftKey && onRange(id)) return;
+    setAnchor(id);
     if (event.shiftKey || event.metaKey || event.ctrlKey) {
       select(selected ? editor.selection.filter((other) => other !== id) : [...editor.selection, id]);
     } else {
@@ -43,6 +47,7 @@ export function LayerRow({ id, depth }: { id: string; depth: number }) {
   }
 
   function onDragOver(event: DragEvent) {
+    if (event.dataTransfer.types.includes(PAGE_DRAG)) return;
     event.stopPropagation();
     if (editor.selection.some((dragged) => dragged === id || isDescendant(id, dragged))) {
       clearDrop();
@@ -74,14 +79,13 @@ export function LayerRow({ id, depth }: { id: string; depth: number }) {
       onDrop={onDrop}
       style={{ paddingLeft: depth * INDENT + 4 }}
       className={cx(
-        "group relative flex h-7 shrink-0 cursor-default items-center gap-1 rounded-md pr-1 transition-colors",
+        "group relative flex h-7 shrink-0 cursor-default items-center gap-1 rounded-md pr-1",
         selected ? "bg-field-3 text-tx" : hovered ? "bg-field text-tx" : "text-tx-2",
         drop === "inside" && "ring-[1.5px] ring-bl ring-inset",
         !node.visible && "opacity-50",
       )}
     >
-      {drop === "above" && <span className="pointer-events-none absolute inset-x-1 top-0 h-0.5 rounded-full bg-bl" />}
-      {drop === "below" && <span className="pointer-events-none absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-bl" />}
+      {(drop === "above" || drop === "below") && <DropLine edge={drop} />}
       <button
         aria-label={expanded ? "Collapse" : "Expand"}
         onClick={(event) => {

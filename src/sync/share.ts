@@ -1,30 +1,20 @@
+import { projectDatabase } from "../doc/idb";
 import { copyDocument } from "../doc/persist";
-import { newRoomId, rememberRoom, roomDatabase, roomId } from "../doc/room";
+import { roomId } from "../doc/room";
+import { projectPath } from "../route";
+import { workspace } from "../workspace";
+import { TOP } from "../workspace/types";
 
-const roomLink = (id: string) => `${location.origin}${location.pathname}#${id}`;
-
-const copyLink = (id: string) => navigator.clipboard.writeText(roomLink(id)).catch(() => undefined);
+const copyLink = (id: string) => navigator.clipboard.writeText(`${location.origin}${projectPath(id)}`).catch(() => undefined);
 
 export async function forkRoom() {
-  const id = newRoomId();
-  void copyLink(id);
-  await copyDocument(roomDatabase(id));
-  location.hash = id;
-}
-
-export async function openOwnRoom() {
-  const id = newRoomId();
-  await copyDocument(roomDatabase(id)).catch(() => undefined);
-  rememberRoom(id);
-  location.hash = id;
-  location.reload();
+  const source = await workspace.getProject(roomId);
+  const fork = await workspace.createProject(source?.folder ?? TOP, `${source?.name ?? "Untitled"} copy`);
+  void copyLink(fork.id);
+  await copyDocument(projectDatabase(fork.id));
+  location.assign(projectPath(fork.id));
 }
 
 export function shareDocument() {
-  if (roomId) void copyLink(roomId);
-  else void forkRoom();
-}
-
-export function leaveRoom() {
-  location.hash = "";
+  void copyLink(roomId);
 }

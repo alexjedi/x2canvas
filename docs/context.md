@@ -27,7 +27,7 @@ Everything is a stream under `/public/canvas/<room>/`, written and read by anony
 | `cursors` | Presence, about 15 records a second per active person: pointer, selection, page, and nodes changed inside an open drag | Tail only |
 | `assets` | Images in 32 KB chunks: a 2-byte header length, a JSON header `{id, i, n, w, h, t}`, then bytes | From position 0 |
 
-- **Rooms.** The room id is the URL hash. Each room has its own IndexedDB database (`canvas-room-<id>`). Opening the site without a hash never stays local: the first visit copies the local `canvas` document into a new room and remembers its id in `localStorage` (`canvas:room`); later visits go straight to that room, so history is recorded from the first edit. Leaving a room returns to the remembered one, and opening a file creates a new remembered room. Entering or leaving a room reloads the page.
+- **Rooms.** A project is a room: the room id is the project id in the address, `/p/<id>`, and that address is the share link. Each project has its own IndexedDB database (`canvas-room-<id>`). The site root is the projects dashboard, kept in a local index (`canvas-index`) that is not synced: project names, folders and trash are per browser. The index starts with one project, which takes the id remembered from before projects existed (`localStorage` `canvas:room`) when there is one. Opening the address of a project that is not in the index adds it as "Shared project". Old `#<room>` links redirect to `/p/<room>`. Forking and opening a file create a new project. The host must serve `index.html` for `/p/*`.
 - **Merging.** Last writer wins per node, in stream order. A tab does not apply its own records when they come back; it skips remote changes to nodes it has unsent or unacknowledged edits for.
 - **Joining.** An empty `doc` stream is seeded from the tab's copy. A stream with records replaces the tab's copy. That is also how a wiped server recovers: the first returning tab re-seeds.
 - **History.** The tab keeps every `doc` record in memory. Versions are computed from pauses (30 s idle, 5 min at most). Preview replays a prefix; restore publishes that state as a new record.
@@ -37,13 +37,15 @@ Everything is a stream under `/public/canvas/<room>/`, written and read by anony
 
 | Path | What |
 | --- | --- |
-| `src/doc/room.ts` | Room id and database name. In the main bundle. |
+| `src/doc/room.ts`, `src/route.ts`, `src/doc/idb.ts` | Room id from the project address, and the database name. In the main bundle. |
+| `src/workspace/`, `src/ui/dashboard/` | The local project index and the dashboard at the site root |
+| `src/ui/openEditor.tsx` | Editor entry: joins or opens the project, then starts sync |
 | `src/doc/store.ts` | `applyRemote`, `openIds`, and the commit listeners sync hangs on |
 | `src/sync/start.ts` | Client, `doc` stream, outbox, pause, restore |
 | `src/sync/presence.ts`, `src/ui/Cursors.tsx` | Cursor stream and its overlay |
 | `src/sync/assets.ts` | Image chunks |
 | `src/sync/history.ts`, `src/ui/history/HistoryPanel.tsx` | Versions, preview, time-lapse |
-| `src/sync/share.ts` | Share, fork, leave |
+| `src/sync/share.ts` | Copy link, fork |
 | `src/sync/list.ts`, `src/streams/`, `streams/index.html` | The `/streams` page: a read-only tree of `/public/canvas`, listed once per page load. Built only with `VITE_X2_GATEWAY`. |
 | `src/doc/demo.ts` | The Demo page added to every new document and new room, loaded as a lazy chunk |
 | `docs/server.md` | Running, stopping and reviving the server; deploying |

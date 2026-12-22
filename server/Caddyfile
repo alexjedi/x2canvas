@@ -6,6 +6,7 @@ canvas.void.engineering {
 	handle {
 		root * /var/www/canvas
 		encode gzip
+		try_files {path} {path}/index.html /index.html
 		file_server
 	}
 }

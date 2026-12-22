@@ -1,6 +1,6 @@
 import { Tooltip } from "@base-ui/react/tooltip";
 import type { ComponentProps } from "react";
-import { cx, popupClass } from "./cx";
+import { cx, popupClass, press } from "./cx";
 
 export function IconButton({ tip, children, className, active, ...rest }: ComponentProps<"button"> & { tip: string; active?: boolean }) {
   return (
@@ -9,7 +9,8 @@ export function IconButton({ tip, children, className, active, ...rest }: Compon
         {...rest}
         aria-label={tip}
         className={cx(
-          "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-tx-2 transition-colors hover:bg-field-2 hover:text-tx disabled:pointer-events-none disabled:opacity-35",
+          "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-tx-2 hover:bg-field-2 hover:text-tx disabled:pointer-events-none disabled:opacity-35",
+          press,
           active && "bg-field-2 text-tx",
           className,
         )}

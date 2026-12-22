@@ -22,9 +22,13 @@ import {
   zoomBy,
   zoomToFit,
 } from "./actions";
+import { access } from "../doc/store";
 import { editor, select, setTool, toggleChrome, viewport, type ToolId } from "./state";
 
 const TOOL_KEYS: Record<string, ToolId> = { v: "move", k: "scale", f: "frame", r: "rect", o: "ellipse", h: "hand", p: "pen", t: "text" };
+
+const VIEW_MOD_KEYS = new Set(["a", "=", "+", "-", "\\", "0"]);
+const VIEW_KEYS = new Set(["Escape", "v", "h"]);
 
 const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && !!target.closest("input, textarea, select, [contenteditable]");
 const ARROWS: Record<string, [number, number]> = {
@@ -38,6 +42,7 @@ function onKeyDown(event: KeyboardEvent) {
   if (isTyping(event.target)) return;
   const mod = event.metaKey || event.ctrlKey;
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  if (access.locked && !(mod ? VIEW_MOD_KEYS.has(key) : VIEW_KEYS.has(key) || (event.shiftKey && (event.code === "Digit1" || event.code === "Digit2")))) return;
   let handled = true;
   if (mod && key === "z") event.shiftKey ? redoAction() : undoAction();
   else if (mod && key === "a") selectAll();

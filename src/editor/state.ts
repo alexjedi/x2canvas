@@ -1,6 +1,6 @@
-import { discardEmpty } from "../doc/create";
+import { collectSubtree, discardEmpty } from "../doc/create";
 import { ancestors } from "../doc/geometry";
-import { nodes } from "../doc/store";
+import { nodes, structure } from "../doc/store";
 import { ROOT, type Point, type Rect, type SceneNode } from "../doc/types";
 import { setHitSlop } from "../doc/vector";
 import { invalidate } from "../frame";
@@ -47,6 +47,7 @@ export const editor = {
   selection: EMPTY,
   selected: new Set<string>(),
   hover: "",
+  anchor: "",
   marquee: null as Rect | null,
   guides: NO_GUIDES,
   eyedropper: null as ((color: string) => void) | null,
@@ -148,6 +149,25 @@ export function select(ids: readonly string[]) {
   invalidate();
 }
 
+export function setAnchor(id: string) {
+  editor.anchor = id;
+}
+
+const painted = { selection: EMPTY, version: -1, ids: EMPTY };
+
+export function paintTargets(): readonly string[] {
+  if (painted.selection === editor.selection && painted.version === structure.version) return painted.ids;
+  painted.selection = editor.selection;
+  painted.version = structure.version;
+  painted.ids = editor.selection;
+  if (editor.selection.some((id) => nodes.get(id)?.kind === "group")) {
+    const ids = new Set<string>();
+    for (const id of editor.selection) for (const node of collectSubtree(id)) if (node.kind !== "group") ids.add(node.id);
+    painted.ids = [...ids];
+  }
+  return painted.ids;
+}
+
 export function setHover(id: string) {
   if (editor.hover === id) return;
   editor.hover = id;
@@ -213,6 +233,7 @@ export function setPage(id: string) {
   if (editor.page) cameras.set(editor.page, { x: camera.x, y: camera.y, zoom: camera.zoom });
   editor.page = id;
   editor.hover = "";
+  editor.anchor = "";
   select([]);
   const saved = cameras.get(id);
   camera.fitted = !!saved;
@@ -228,6 +249,7 @@ export function sanitize() {
   if (editor.editing && !nodes.has(editor.editing)) setEditing("");
   select(editor.selection.filter((id) => nodes.has(id)));
   if (editor.hover && !nodes.has(editor.hover)) editor.hover = "";
+  if (editor.anchor && !nodes.has(editor.anchor)) editor.anchor = "";
   if (editor.renaming && !nodes.has(editor.renaming)) editor.renaming = "";
 }
 

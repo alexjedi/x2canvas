@@ -1,29 +1,67 @@
 import { Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useState, type DragEvent } from "react";
 import { nodes } from "../../doc/store";
-import { deletePage, renameNode } from "../../editor/actions";
+import { deletePage, movePage, renameNode } from "../../editor/actions";
 import { editor, setPage } from "../../editor/state";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { cx } from "../controls/cx";
+import { DropLine } from "../controls/DropLine";
 import { useFrame, useNodeVersion } from "../hooks";
 import { InlineName } from "./InlineName";
 
-export function PageRow({ id, removable }: { id: string; removable: boolean }) {
+export const PAGE_DRAG = "application/x-canvas-page";
+
+type Edge = "above" | "below";
+
+let dragged = "";
+
+export function PageRow({ id, removable, movable }: { id: string; removable: boolean; movable: boolean }) {
   useNodeVersion(id);
   const active = useFrame(() => editor.page === id);
   const [confirming, setConfirming] = useState(false);
+  const [edge, setEdge] = useState<Edge | null>(null);
   const page = nodes.get(id);
   if (!page) return null;
+
+  function onDragStart(event: DragEvent) {
+    dragged = id;
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData(PAGE_DRAG, id);
+  }
+
+  function onDragOver(event: DragEvent) {
+    if (!dragged || dragged === id) return;
+    event.preventDefault();
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const next: Edge = event.clientY < bounds.top + bounds.height / 2 ? "above" : "below";
+    if (next !== edge) setEdge(next);
+  }
+
+  function onDrop(event: DragEvent) {
+    event.preventDefault();
+    if (dragged && edge) movePage(dragged, id, edge);
+    dragged = "";
+    setEdge(null);
+  }
 
   return (
     <>
     <div
+      draggable={movable}
       onClick={() => setPage(id)}
+      onDragStart={onDragStart}
+      onDragOver={onDragOver}
+      onDragLeave={() => setEdge(null)}
+      onDrop={onDrop}
+      onDragEnd={() => {
+        dragged = "";
+      }}
       className={cx(
-        "group flex h-7 shrink-0 cursor-default items-center gap-1 rounded-md px-2 transition-colors",
+        "group relative flex h-7 shrink-0 cursor-default items-center gap-1 rounded-md px-2",
         active ? "bg-field-2 text-tx" : "text-tx-2 hover:bg-field",
       )}
     >
+      {edge && <DropLine edge={edge} />}
       <InlineName name={page.name} onRename={(name) => renameNode(id, name)} />
       {removable && (
         <button

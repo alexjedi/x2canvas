@@ -1,27 +1,8 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import { installGroups } from "./doc/groups";
-import { startPersistence } from "./doc/persist";
-import { roomId, watchRoom } from "./doc/room";
-import { onCommit } from "./doc/store";
-import { sanitize } from "./editor/state";
-import { App } from "./ui/App";
+import { projectId, projectPath } from "./route";
 import "./styles.css";
 
-installGroups();
+const linkedRoom = import.meta.env.VITE_X2_GATEWAY ? decodeURIComponent(location.hash.slice(1)).toLowerCase().replace(/[^a-z0-9_-]/g, "") : "";
 
-startPersistence().then(() => {
-  if (import.meta.env.VITE_X2_GATEWAY && !roomId) {
-    void import("./sync/share").then((share) => share.openOwnRoom());
-    return;
-  }
-  sanitize();
-  onCommit(sanitize);
-  createRoot(document.getElementById("root")!).render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  );
-  watchRoom();
-  if (import.meta.env.VITE_X2_GATEWAY && roomId) void import("./sync/start").then((sync) => sync.startSync(import.meta.env.VITE_X2_GATEWAY));
-});
+if (projectId) void import("./ui/openEditor").then((entry) => entry.openEditor(projectId));
+else if (linkedRoom) location.replace(projectPath(linkedRoom));
+else void import("./ui/dashboard/openDashboard").then((entry) => entry.openDashboard());

@@ -10,10 +10,10 @@ import { commitVector, isSmooth, locatePoint, pixelPaths, removePoints, shapePat
 import { apply, frameAt, invert, isContainer, mat, placeCentre, reparent, setWorld, sortByOrder, topLevel, translateWorld, unionBounds, worldBounds } from "../doc/geometry";
 import { resizeNode } from "../doc/groups";
 import { inferLayout, isLayout } from "../doc/layout";
-import { canRedo, canUndo, edit, insertNodes, moveNode, nodes, redo, removeNode, setProps, transact, undo } from "../doc/store";
+import { access, canRedo, canUndo, edit, insertNodes, moveNode, nodes, redo, removeNode, setProps, transact, undo } from "../doc/store";
 import { ROOT, type NodeProps, type Paint, type Point, type SceneNode, type TextSizing, type TextStyle, type VectorPath } from "../doc/types";
 import { grid } from "./prefs";
-import { camera, editor, rangeOf, sanitize, select, setCamera, setEditing, setPage, setPoints, setTool, toWorld, viewport, type DropPosition } from "./state";
+import { camera, editor, paintTargets, rangeOf, sanitize, select, setCamera, setEditing, setPage, setPoints, setTool, toWorld, viewport, type DropPosition } from "./state";
 
 const FIT_PADDING = 64;
 const DUPLICATE_GAP = 100;
@@ -43,7 +43,7 @@ function fillProps(node: SceneNode, fill: Paint | null): Partial<NodeProps> {
 
 export function setSelected<K extends keyof NodeProps>(key: K, value: NodeProps[K], mergeKey = "") {
   transact(() => {
-    for (const id of editor.selection) {
+    for (const id of key === "fill" || key === "stroke" ? paintTargets() : editor.selection) {
       const node = nodes.get(id);
       if (!node) continue;
       setProps(id, key === "fill" ? fillProps(node, value as Paint | null) : ({ [key]: value } as Partial<NodeProps>));
@@ -60,7 +60,7 @@ export function setSelectedPair<K extends keyof NodeProps>(first: K, second: K, 
 
 export function patchSelected<K extends "fill" | "stroke">(key: K, patch: Partial<NonNullable<NodeProps[K]>>, fallback: NonNullable<NodeProps[K]>) {
   transact(() => {
-    for (const id of editor.selection) {
+    for (const id of paintTargets()) {
       const node = nodes.get(id);
       if (!node) continue;
       const next = { ...(node[key] ?? fallback), ...patch };
@@ -73,7 +73,7 @@ export const canEdit = (node: SceneNode) => !node.locked && (node.kind === "vect
 
 export function startEditing(id: string) {
   const node = nodes.get(id);
-  if (!node || !canEdit(node)) return;
+  if (!node || access.locked || !canEdit(node)) return;
   if (node.kind === "rect" || node.kind === "ellipse") {
     transact(() => {
       const outline = shapePaths(node);
@@ -295,6 +295,7 @@ export function pasteText(text: string) {
 }
 
 export function pasteContent(text: string, html: string) {
+  if (access.locked) return;
   const markup = extractSvg(text) || extractSvg(html);
   if (markup && pasteSvg(markup)) return;
   const plain = text.replace(/\r\n?/g, "\n");
@@ -303,6 +304,7 @@ export function pasteContent(text: string, html: string) {
 }
 
 export async function addFiles(files: Iterable<File>, at?: Point) {
+  if (access.locked) return;
   const images: File[] = [];
   for (const file of files) {
     if (file.type === "image/svg+xml" && pasteSvg(extractSvg(await file.text()), at)) continue;
@@ -613,28 +615,33 @@ export function setPageProps(props: Partial<NodeProps>, mergeKey = "") {
 
 export async function addImages(files: Iterable<File>, at?: Point) {
   const center = at ?? toWorld(viewport.width / 2, viewport.height / 2);
-  const created: string[] = [];
-  let offset = 0;
+  const imported: { name: string; asset: NonNullable<Awaited<ReturnType<typeof importImage>>> }[] = [];
   for (const file of files) {
     if (!file.type.startsWith("image/")) continue;
     const asset = await importImage(file);
-    if (!asset) continue;
-    const container = frameAt(editor.page, center.x, center.y);
-    const local = apply(invert(mat(), setWorld(mat(), container ?? undefined)), center.x + offset, center.y + offset);
-    const name = file.name.replace(/\.[^.]+$/, "") || nextName("image");
-    const node = createNode("image", {
-      name,
-      asset: asset.id,
-      width: asset.width,
-      height: asset.height,
-      x: grid(local.x - asset.width / 2),
-      y: grid(local.y - asset.height / 2),
-    });
-    insertNodes([node], container?.id ?? editor.page);
-    created.push(node.id);
-    offset += 24;
+    if (asset) imported.push({ name: file.name.replace(/\.[^.]+$/, ""), asset });
   }
-  if (created.length) select(created);
+  if (imported.length === 0) return;
+  const created: string[] = [];
+  transact(() => {
+    let offset = 0;
+    for (const { name, asset } of imported) {
+      const container = frameAt(editor.page, center.x, center.y);
+      const local = apply(invert(mat(), setWorld(mat(), container ?? undefined)), center.x + offset, center.y + offset);
+      const node = createNode("image", {
+        name: name || nextName("image"),
+        asset: asset.id,
+        width: asset.width,
+        height: asset.height,
+        x: grid(local.x - asset.width / 2),
+        y: grid(local.y - asset.height / 2),
+      });
+      insertNodes([node], container?.id ?? editor.page);
+      created.push(node.id);
+      offset += 24;
+    }
+  });
+  select(created);
 }
 
 export function pickImages() {
@@ -654,7 +661,15 @@ export function toggleFlag(id: string, key: "visible" | "locked") {
 }
 
 export function createPage() {
+  if (access.locked) return;
   setPage(addPage());
+}
+
+export function movePage(id: string, targetId: string, edge: "above" | "below") {
+  const root = nodes.get(ROOT);
+  if (access.locked || !root || id === targetId) return;
+  const at = root.children.filter((page) => page !== id).indexOf(targetId);
+  if (at >= 0) moveNode(id, ROOT, edge === "above" ? at : at + 1);
 }
 
 export function deletePage(id: string) {

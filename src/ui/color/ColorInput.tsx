@@ -1,7 +1,6 @@
 import { useState } from "react";
 import type { Paint } from "../../doc/types";
 import type { Notation } from "../../editor/prefs";
-import { cx, tabular } from "../controls/cx";
 import { formatColor, parseColor } from "./convert";
 
 export function ColorInput({ value, notation, alpha, onChange }: { value: Paint | null; notation: Notation; alpha: boolean; onChange: (paint: Paint) => void }) {
@@ -26,7 +25,7 @@ export function ColorInput({ value, notation, alpha, onChange }: { value: Paint 
         if (event.key === "Enter") event.currentTarget.blur();
         if (event.key === "Escape") setDraft(null);
       }}
-      className={cx(tabular, "h-8 min-w-0 flex-1 rounded-lg bg-field px-2.5 text-tx outline-none transition-colors hover:bg-field-2 focus:bg-field-2")}
+      className="h-10 min-w-0 flex-1 rounded-lg bg-field px-3 font-mono text-[13px] text-tx tabular-nums outline-none transition-colors hover:bg-field-2 focus:bg-field-2"
     />
   );
 }

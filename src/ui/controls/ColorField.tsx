@@ -2,7 +2,7 @@ import { Popover } from "@base-ui/react/popover";
 import type { Paint } from "../../doc/types";
 import { ColorPicker } from "../color/ColorPicker";
 import { cssGradient } from "../color/convert";
-import { cx, popupClass, tabular } from "./cx";
+import { cx, popupClass, press, tabular } from "./cx";
 
 interface ColorFieldProps {
   value: Paint | null;
@@ -23,7 +23,8 @@ export function ColorField({ value, onChange, alpha = true, gradients = true, cl
       <Popover.Trigger
         aria-label="Colour"
         className={cx(
-          "flex h-8 min-w-0 cursor-pointer items-center gap-2 rounded-lg bg-field px-1.5 text-left transition-colors outline-none hover:bg-field-2 data-popup-open:bg-field-2",
+          "flex h-8 min-w-0 cursor-pointer items-center gap-2 rounded-lg bg-field px-1.5 text-left outline-none hover:bg-field-2 data-popup-open:bg-field-2",
+          press,
           className,
         )}
       >

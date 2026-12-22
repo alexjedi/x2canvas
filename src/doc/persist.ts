@@ -1,5 +1,5 @@
 import { createDocument, normalizeNode } from "./create";
-import { databaseName } from "./room";
+import { done, openIndexed } from "./idb";
 import { loadNodes, nodes, onCommit } from "./store";
 import { ROOT, type SceneNode } from "./types";
 
@@ -17,19 +17,13 @@ export interface StoredAsset {
 const dirty = new Set<string>();
 let db: IDBDatabase | null = null;
 let timer = 0;
+let opened = "";
 
-function openDatabase(name: string): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(name, 2);
-    request.onupgradeneeded = () => {
-      const database = request.result;
-      if (!database.objectStoreNames.contains(NODES)) database.createObjectStore(NODES, { keyPath: "id" });
-      if (!database.objectStoreNames.contains(ASSETS)) database.createObjectStore(ASSETS, { keyPath: "id" });
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+const openDatabase = (name: string) =>
+  openIndexed(name, 2, (database) => {
+    if (!database.objectStoreNames.contains(NODES)) database.createObjectStore(NODES, { keyPath: "id" });
+    if (!database.objectStoreNames.contains(ASSETS)) database.createObjectStore(ASSETS, { keyPath: "id" });
   });
-}
 
 function request<T>(build: (database: IDBDatabase) => IDBRequest<T>): Promise<T | undefined> {
   return new Promise((resolve) => {
@@ -49,7 +43,19 @@ export const readAsset = (id: string) => request<StoredAsset>((database) => data
 export const assetKeys = async (): Promise<string[]> =>
   ((await request((database) => database.transaction(ASSETS, "readonly").objectStore(ASSETS).getAllKeys())) ?? []).map(String);
 
-export const writeAsset = (asset: StoredAsset) => request((database) => database.transaction(ASSETS, "readwrite").objectStore(ASSETS).put(asset));
+export function writeAsset(asset: StoredAsset): Promise<boolean> {
+  if (!db) return Promise.resolve(false);
+  try {
+    const transaction = db.transaction(ASSETS, "readwrite");
+    transaction.objectStore(ASSETS).put(asset);
+    return done(transaction).then(
+      () => true,
+      () => false,
+    );
+  } catch {
+    return Promise.resolve(false);
+  }
+}
 
 export function isValid(list: SceneNode[]): boolean {
   const ids = new Set(list.map((node) => node.id));
@@ -91,13 +97,6 @@ async function collectAssets() {
   for (const key of unused) store.delete(key);
 }
 
-const done = (transaction: IDBTransaction) =>
-  new Promise<void>((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error);
-    transaction.onabort = () => reject(transaction.error);
-  });
-
 export async function copyDocument(name: string) {
   flush();
   const assets = (await request<StoredAsset[]>((database) => database.transaction(ASSETS, "readonly").objectStore(ASSETS).getAll())) ?? [];
@@ -111,8 +110,8 @@ export async function copyDocument(name: string) {
   target.close();
 }
 
-export async function replaceDocument(list: readonly SceneNode[], assets: readonly StoredAsset[], name = databaseName): Promise<boolean> {
-  const current = name === databaseName;
+export async function replaceDocument(list: readonly SceneNode[], assets: readonly StoredAsset[], name = opened): Promise<boolean> {
+  const current = name === opened;
   const database = current ? db : await openDatabase(name);
   if (!database) return false;
   if (current) {
@@ -131,9 +130,10 @@ export async function replaceDocument(list: readonly SceneNode[], assets: readon
   return true;
 }
 
-export async function startPersistence() {
+export async function startPersistence(name: string) {
+  opened = name;
   try {
-    db = await openDatabase(databaseName);
+    db = await openDatabase(name);
   } catch {
     db = null;
   }

@@ -1,5 +1,4 @@
-import { Link, Redo2, Share2, Undo2 } from "lucide-react";
-import { roomId } from "../doc/room";
+import { Link, Redo2, Undo2 } from "lucide-react";
 import { canRedo, canUndo } from "../doc/store";
 import { redoAction, undoAction } from "../editor/actions";
 import { shareDocument } from "../sync/share";
@@ -25,8 +24,8 @@ export function StageControls() {
         {import.meta.env.VITE_X2_GATEWAY && (
           <>
             <span className="mx-1 h-4 w-px bg-field-2" />
-            <IconButton tip={roomId ? "Copy room link" : "Share as a room"} onClick={shareDocument}>
-              {roomId ? <Link size={15} /> : <Share2 size={15} />}
+            <IconButton tip="Copy project link" onClick={shareDocument}>
+              <Link size={15} />
             </IconButton>
           </>
         )}

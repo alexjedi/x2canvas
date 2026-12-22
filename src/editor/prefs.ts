@@ -4,11 +4,15 @@ export type Notation = "hex" | "rgb" | "hsl" | "oklch";
 
 const KEY = "canvas:prefs";
 
+export const DEFAULT_SIDEBAR = 248;
+
 export const prefs = {
   pixelGrid: true,
   snapObjects: true,
   notation: "hex" as Notation,
   swatches: [] as readonly string[],
+  sidebar: DEFAULT_SIDEBAR,
+  pagesHeight: 0,
 };
 
 type Prefs = typeof prefs;

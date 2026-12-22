@@ -1,7 +1,7 @@
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import type { ReactNode } from "react";
-import { cx } from "./cx";
+import { cx, press } from "./cx";
 
 interface SegmentedProps<T extends string> {
   value: T | null;
@@ -30,7 +30,7 @@ export function Segmented<T extends string>({ value, options, onChange, classNam
           value={option.value}
           aria-label={option.title}
           title={option.title}
-          className="relative flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-tx-2 transition-colors outline-none hover:text-tx data-pressed:text-tx"
+          className={cx("relative flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-tx-2 outline-none hover:text-tx data-pressed:text-tx", press)}
         >
           {option.label}
         </Toggle>

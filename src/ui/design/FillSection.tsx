@@ -1,6 +1,7 @@
 import { Blend } from "lucide-react";
 import type { Paint, SceneNode } from "../../doc/types";
 import { patchSelected, setSelected, styleText } from "../../editor/actions";
+import { ColorCopy } from "./ColorCopy";
 import { ColorField } from "../controls/ColorField";
 import { NumberField } from "../controls/NumberField";
 import { Section } from "../controls/Section";
@@ -30,7 +31,7 @@ export function FillSection() {
       action={<PaintToggle label="fill" present={present} onAdd={add} onRemove={remove} />}
     >
       {present && (
-        <div className="grid grid-cols-[1fr_76px] gap-1.5">
+        <div className="grid grid-cols-[1fr_76px_auto] gap-1.5">
           <ColorField value={fill} onChange={patch} />
           <NumberField
             label={<Blend size={12} />}
@@ -41,6 +42,7 @@ export function FillSection() {
             value={fill ? fill.opacity * 100 : null}
             onChange={(opacity) => patch({ opacity: opacity / 100 })}
           />
+          <ColorCopy value={fill} />
         </div>
       )}
     </Section>

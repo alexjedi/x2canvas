@@ -1,4 +1,4 @@
-import { MessagesOf, RawRecordBytes, TAIL, type Client, type ClientEvent } from "x2sdk/lib_x2cli/client";
+import { MessagesOf, RawRecord, TAIL, type Client, type ClientEvent } from "x2sdk/lib_x2cli/client";
 import { openWriter, ReopenedError, type Writer } from "x2sdk/lib_x2cli/writer";
 import { receiveAsset } from "../doc/assets";
 import { assetKeys, readAsset } from "../doc/persist";
@@ -45,7 +45,7 @@ function encodeChunk(header: ChunkHeader, data: Uint8Array): Uint8Array {
   new DataView(body.buffer).setUint16(0, head.length, true);
   body.set(head, 2);
   body.set(data, 2 + head.length);
-  return RawRecordBytes(body);
+  return RawRecord(body);
 }
 
 function receive(payload: Uint8Array) {

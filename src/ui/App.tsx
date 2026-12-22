@@ -1,6 +1,7 @@
 import { Tooltip } from "@base-ui/react/tooltip";
 import { Eye } from "lucide-react";
 import { useEffect } from "react";
+import { access } from "../doc/store";
 import { attachShortcuts } from "../editor/shortcuts";
 import { editor, toggleChrome } from "../editor/state";
 import { IconButton } from "./controls/IconButton";
@@ -14,6 +15,7 @@ import { Toolbar } from "./Toolbar";
 export function App() {
   useEffect(attachShortcuts, []);
   const chrome = useFrame(() => editor.chrome);
+  const locked = useFrame(() => access.locked);
 
   return (
     <Tooltip.Provider delay={400}>
@@ -24,7 +26,7 @@ export function App() {
           {chrome ? (
             <>
               <StageControls />
-              <Toolbar />
+              {!locked && <Toolbar />}
             </>
           ) : (
             <IconButton tip="Show UI (⌘\)" className="absolute top-3 left-3 bg-panel shadow-pop" onClick={toggleChrome}>
@@ -32,7 +34,7 @@ export function App() {
             </IconButton>
           )}
         </main>
-        {chrome && <DesignPanel />}
+        {chrome && !locked && <DesignPanel />}
       </div>
     </Tooltip.Provider>
   );

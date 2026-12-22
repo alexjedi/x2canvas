@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { roomId } from "../doc/room";
 import { nodes } from "../doc/store";
 import { fitIfNeeded } from "../editor/actions";
 import { editor } from "../editor/state";
@@ -44,7 +43,7 @@ export function Stage() {
   return (
     <EditorMenu className="relative min-h-0 flex-1 overflow-hidden rounded-2xl">
       <canvas ref={ref} style={{ background: background || undefined }} className="absolute inset-0 size-full touch-none outline-none" />
-      {Cursors && roomId && (
+      {Cursors && (
         <Suspense>
           <Cursors />
         </Suspense>
