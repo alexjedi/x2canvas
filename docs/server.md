@@ -2,7 +2,7 @@
 
 One Hetzner Cloud VM serves the site and X2 for `https://canvas.void.engineering`.
 
-- Server: `2.29.197.116`, CPX32 (x86, 4 vCPU, 8 GB), Ubuntu 26.04, Helsinki. Log in as `root` with your SSH key.
+- Server: CPX32 (x86, 4 vCPU, 8 GB), Ubuntu 26.04, Helsinki. Log in as `root` with your SSH key. The commands below take its address from `CANVAS_HOST`, for example `export CANVAS_HOST=root@<server address>`.
 - Hetzner firewall: inbound TCP 22, 80 and 443 only.
 - DNS: `canvas.void.engineering` is an `A` record on Cloudflare, DNS only.
 
@@ -20,10 +20,10 @@ X2 listens on every interface; only the firewall keeps the gateway, the REST API
 ## Everyday commands
 
 ```sh
-ssh root@2.29.197.116 systemctl status x2 caddy
-ssh root@2.29.197.116 systemctl restart x2
-ssh root@2.29.197.116 systemctl stop x2
-ssh root@2.29.197.116 journalctl -u x2 -n 50
+ssh "$CANVAS_HOST" systemctl status x2 caddy
+ssh "$CANVAS_HOST" systemctl restart x2
+ssh "$CANVAS_HOST" systemctl stop x2
+ssh "$CANVAS_HOST" journalctl -u x2 -n 50
 ```
 
 Stopping `x2` takes the rooms offline; the site still loads and each browser keeps its copy. Starting it brings every room back.
@@ -31,7 +31,7 @@ Stopping `x2` takes the rooms offline; the site still loads and each browser kee
 The X2 console and the gateway are reachable from your machine through a tunnel:
 
 ```sh
-ssh -N -L 10003:127.0.0.1:10003 -L 3000:127.0.0.1:3000 root@2.29.197.116
+ssh -N -L 10003:127.0.0.1:10003 -L 3000:127.0.0.1:3000 "$CANVAS_HOST"
 ```
 
 Then open `http://localhost:3000`.
@@ -42,7 +42,7 @@ Then open `http://localhost:3000`.
 pnpm deploy:site
 ```
 
-It builds with sync on and copies `dist/` to the server. It needs the x2sdk clone at `../x2sdk` (or `X2SDK_TS`).
+It builds with sync on and copies `dist/` to the server named by `CANVAS_HOST`. It needs the x2sdk clone at `../x2sdk` (or `X2SDK_TS`).
 
 ## Developing against the server
 

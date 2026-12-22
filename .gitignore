@@ -4,3 +4,5 @@ dist
 .env
 .DS_Store
 *.log
+CLAUDE.md
+docs/x2-server-plan.md
